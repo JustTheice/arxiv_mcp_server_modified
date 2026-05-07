@@ -165,7 +165,9 @@ def _text_content(payload: Dict[str, Any]) -> List[types.TextContent]:
 
 download_html_tool = types.Tool(
     name="download_paper_html",
-    annotations=ToolAnnotations(readOnlyHint=False, openWorldHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(
+        readOnlyHint=False, openWorldHint=True, destructiveHint=False
+    ),
     description=(
         "Download the original arXiv HTML version of a paper when available. "
         "Saves files under the configured storage path in a paper_id directory "
@@ -190,7 +192,9 @@ download_html_tool = types.Tool(
 
 download_pdf_tool = types.Tool(
     name="download_paper_pdf",
-    annotations=ToolAnnotations(readOnlyHint=False, openWorldHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(
+        readOnlyHint=False, openWorldHint=True, destructiveHint=False
+    ),
     description=(
         "Download the arXiv PDF for a paper. By default also converts the PDF "
         "to Markdown when the pdf extra is installed. Returns metadata only."
@@ -219,7 +223,9 @@ download_pdf_tool = types.Tool(
 
 download_tool = types.Tool(
     name="download_paper",
-    annotations=ToolAnnotations(readOnlyHint=False, openWorldHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(
+        readOnlyHint=False, openWorldHint=True, destructiveHint=False
+    ),
     description=(
         "Deprecated compatibility tool. Downloads a paper and returns full text "
         "content using the legacy cache format. Prefer download_paper_html or "
