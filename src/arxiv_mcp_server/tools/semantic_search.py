@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -164,36 +165,36 @@ def _upsert_index_record(
     embedding = _embed_text(abstract)
     embedding_array = np.asarray(embedding, dtype=np.float32)
 
-    with _connect() as conn:
-        conn.execute(
-            """
-            INSERT INTO semantic_index (
-                paper_id, title, abstract, authors_json, categories_json,
-                published, embedding, embedding_dim, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(paper_id) DO UPDATE SET
-                title=excluded.title,
-                abstract=excluded.abstract,
-                authors_json=excluded.authors_json,
-                categories_json=excluded.categories_json,
-                published=excluded.published,
-                embedding=excluded.embedding,
-                embedding_dim=excluded.embedding_dim,
-                updated_at=excluded.updated_at
-            """,
-            (
-                paper_id,
-                title,
-                abstract,
-                json.dumps(authors),
-                json.dumps(categories),
-                published,
-                embedding_array.tobytes(),
-                int(embedding_array.shape[0]),
-                datetime.now(timezone.utc).isoformat(),
-            ),
-        )
-        conn.commit()
+    with closing(_connect()) as conn:
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO semantic_index (
+                    paper_id, title, abstract, authors_json, categories_json,
+                    published, embedding, embedding_dim, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(paper_id) DO UPDATE SET
+                    title=excluded.title,
+                    abstract=excluded.abstract,
+                    authors_json=excluded.authors_json,
+                    categories_json=excluded.categories_json,
+                    published=excluded.published,
+                    embedding=excluded.embedding,
+                    embedding_dim=excluded.embedding_dim,
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    paper_id,
+                    title,
+                    abstract,
+                    json.dumps(authors),
+                    json.dumps(categories),
+                    published,
+                    embedding_array.tobytes(),
+                    int(embedding_array.shape[0]),
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
 
     return True
 
@@ -246,7 +247,7 @@ def index_paper_from_result(paper: Any) -> bool:
 
 def _load_vectors(exclude_paper_id: Optional[str] = None) -> List[Dict[str, Any]]:
     """Load all vectors (optionally excluding one paper)."""
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         if exclude_paper_id:
             rows = conn.execute(
                 "SELECT * FROM semantic_index WHERE paper_id != ?", (exclude_paper_id,)
@@ -305,7 +306,7 @@ def _rank_by_similarity(
 
 def _get_indexed_paper_vector(paper_id: str) -> Optional[Any]:
     """Fetch an indexed vector for a specific paper."""
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         row = conn.execute(
             "SELECT embedding, embedding_dim FROM semantic_index WHERE paper_id = ?",
             (paper_id,),
@@ -330,9 +331,9 @@ def rebuild_index(clear_existing: bool = True) -> Dict[str, Any]:
     )
 
     if clear_existing:
-        with _connect() as conn:
-            conn.execute("DELETE FROM semantic_index")
-            conn.commit()
+        with closing(_connect()) as conn:
+            with conn:
+                conn.execute("DELETE FROM semantic_index")
 
     indexed = 0
     failed: List[str] = []

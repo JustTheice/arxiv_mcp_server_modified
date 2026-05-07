@@ -22,11 +22,21 @@ from .config import Settings
 from .tools import (
     handle_search,
     handle_download,
+    handle_download_html,
+    handle_download_pdf,
     handle_list_papers,
     handle_read_paper,
     handle_get_abstract,
 )
-from .tools import search_tool, download_tool, list_tool, read_tool, abstract_tool
+from .tools import (
+    search_tool,
+    download_tool,
+    download_html_tool,
+    download_pdf_tool,
+    list_tool,
+    read_tool,
+    abstract_tool,
+)
 from .tools import (
     handle_semantic_search,
     handle_reindex,
@@ -68,6 +78,8 @@ async def list_tools() -> List[types.Tool]:
     return [
         search_tool,
         download_tool,
+        download_html_tool,
+        download_pdf_tool,
         list_tool,
         read_tool,
         abstract_tool,
@@ -104,6 +116,10 @@ async def call_tool(name: str, arguments: Dict[str, Any]) -> List[types.TextCont
             result = await handle_search(arguments)
         elif name == "download_paper":
             result = await handle_download(arguments)
+        elif name == "download_paper_html":
+            result = await handle_download_html(arguments)
+        elif name == "download_paper_pdf":
+            result = await handle_download_pdf(arguments)
         elif name == "list_papers":
             result = await handle_list_papers(arguments)
         elif name == "read_paper":
